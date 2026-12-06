@@ -5,7 +5,7 @@
  * Audited 2026-10-05 against the live hct2 / tatk boards.
  */
 
-/** Leftover test entries (TestClearPlayer, TEST B2 x2, the owner's dev preview accounts JPN XU / 0M / 6N / IS). */
+/** Leftover test entries (TestClearPlayer, TEST B2 x2, the owner's dev preview accounts JPN XU / 0M / 6N / IS, incl. the re-created JPN 6N 63595435). */
 export const HIDDEN_MEMBER_IDS = new Set<string>([
   '63551639',
   '63582745',
@@ -14,6 +14,7 @@ export const HIDDEN_MEMBER_IDS = new Set<string>([
   '63568691',
   '63572287',
   '63598365',
+  '63595435',
 ]);
 
 /**
@@ -26,7 +27,7 @@ export const SAME_PLAYER_GROUPS: string[][] = [
   ['63103831', '63103832'], // ENG EK
   ['63255448', '63255449', '63497262'], // JPN KA
   ['63094426', '63094427'], // JPN XN
-  ['63534284', '63590557', '63616356', '63718778', '64073968', '64081725'], // JPN YN (rescued 2026-10-04, 2026-10-11, 2026-11-04, 2026-11-19)
+  ['63534284', '63590557', '63616356', '63718778', '64073968', '64081725', '64184713'], // JPN YN (rescued 2026-10-04, 2026-10-11, 2026-11-04, 2026-11-19, 2026-12-06)
   ['63107322', '63107323'], // LTU 2Z
   ['63092207', '63092208'], // LTU 5D
   ['63190254', '63190255'], // LTU 6F
@@ -60,7 +61,7 @@ export const SAME_PLAYER_GROUPS: string[][] = [
   ['63551923', '63551930'], // USA X3
   ['63552078', '63552081'], // USA 77
   ['63552200', '63552369'], // USA 9V
-  ['63571184', '63571221'], // USA PY
+  ['63571184', '63571221', '64166808'], // USA PY (+ likely reset 2026-12-02)
   ['63579136', '63579143'], // USA SN
   ['63168546', '63683204'], // RUS BK / RUS 1M (identical 99,048m record, new account flagged d; 2026-11-04 audit)
   // Likely resets (data wipe -> new account): same name, accounts used one after another with no
@@ -70,6 +71,9 @@ export const SAME_PLAYER_GROUPS: string[][] = [
   ['63571182', '63571193'], // USA UT
   ['63552025', '63552055'], // USA 7J
   ['63415006', '63415015', '63416921'], // USA JF
+  // 2026-12-06 audit: iOS Safari wipes (new PID with nothing left on the device), used one after another.
+  ['63565812', '64134165', '64186035'], // USA LK
+  ['63601718', '63809457'], // USA JJ
 ];
 
 const groupOf = new Map<string, number>();

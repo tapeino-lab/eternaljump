@@ -11,7 +11,7 @@ describe('leaderboard cleanup (display only)', () => {
   });
 
   it('hides the dev preview accounts', () => {
-    const rows = ['63566652', '63568691', '63572287', '63598365', '1'].map(id => ({ id, alt: 1000, coins: 1 }));
+    const rows = ['63566652', '63568691', '63572287', '63598365', '63595435', '1'].map(id => ({ id, alt: 1000, coins: 1 }));
     expect(cleanupLeaderboard(rows, compareScoreRanking, same).map(r => r.id)).toEqual(['1']);
   });
 
@@ -46,5 +46,16 @@ describe('leaderboard cleanup (display only)', () => {
       { id: '63590557', alt: 144000, coins: 119, ts: 2 },
     ];
     expect(cleanupLeaderboard(rows, compareScoreRanking, same).map(r => r.id)).toEqual(['63534284']);
+  });
+
+  it('collapses the accounts found in the 2026-12-06 audit', () => {
+    const rows = [
+      { id: '63565812', alt: 107554, coins: 34 },
+      { id: '64134165', alt: 85403, coins: 51 },
+      { id: '64186035', alt: 80943, coins: 43 },
+      { id: '64081725', alt: 144000, coins: 165 },
+      { id: '64184713', alt: 144000, coins: 118 },
+    ];
+    expect(cleanupLeaderboard(rows, compareScoreRanking, same).map(r => r.id)).toEqual(['63565812', '64081725']);
   });
 });

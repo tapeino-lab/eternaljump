@@ -3,7 +3,7 @@ import { getStoredPlayerIdentifierSync } from './identity.js';
 import { PID_PATTERN } from './passkey.js';
 
 // Second backup method: the player key is saved as a login in the browser's password manager
-// (iCloud Keychain) and restored with password autofill. Behind a test flag for now.
+// (iCloud Keychain) and restored with password autofill. On by default.
 
 const FLAG_KEY = 'EJ_PWSAVE_TEST';
 const SAVED_KEY = 'EJ_PW_SAVED';
@@ -12,14 +12,14 @@ const OFFERED_KEY = 'EJ_PW_OFFERED';
 /** The host is shared with other games, so saved logins are labelled with the game name. */
 export const PASSWORD_USERNAME_PREFIX = 'ETERNAL JUMP · ';
 
-/** ?pwsave=1 turns the feature on (and remembers it); ?pwsave=0 turns it off. */
+/** On unless turned off with ?pwsave=0 (remembered); ?pwsave=1 turns it back on. */
 export function isPasswordBackupEnabled(): boolean {
   try {
     const q = new URLSearchParams(location.search).get('pwsave');
     if (q === '1') safeStorage.setItem(FLAG_KEY, '1');
-    else if (q === '0') { safeStorage.removeItem(FLAG_KEY); return false; }
+    else if (q === '0') safeStorage.setItem(FLAG_KEY, '0');
   } catch (e) { /* ignore */ }
-  return safeStorage.getItem(FLAG_KEY) === '1';
+  return safeStorage.getItem(FLAG_KEY) !== '0';
 }
 
 /** Without a controlling service worker the form POST would reach GitHub Pages, which must never happen. */

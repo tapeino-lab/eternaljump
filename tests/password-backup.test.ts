@@ -13,23 +13,23 @@ function setUrl(search: string) {
 }
 
 describe('password backup', () => {
-  it('is off by default', async () => {
+  it('is on by default', async () => {
     setUrl('');
     const { pb } = await load();
-    expect(pb.isPasswordBackupEnabled()).toBe(false);
+    expect(pb.isPasswordBackupEnabled()).toBe(true);
   });
 
-  it('turns on from the URL, is remembered, and turns off with pwsave=0', async () => {
+  it('turns off with pwsave=0 (remembered) and back on with pwsave=1', async () => {
     const { pb, safeStorage } = await load();
-    setUrl('?pwsave=1');
-    expect(pb.isPasswordBackupEnabled()).toBe(true);
-    setUrl('');
-    expect(pb.isPasswordBackupEnabled()).toBe(true);
-    expect(safeStorage.getItem('EJ_PWSAVE_TEST')).toBe('1');
     setUrl('?pwsave=0');
     expect(pb.isPasswordBackupEnabled()).toBe(false);
     setUrl('');
     expect(pb.isPasswordBackupEnabled()).toBe(false);
+    expect(safeStorage.getItem('EJ_PWSAVE_TEST')).toBe('0');
+    setUrl('?pwsave=1');
+    expect(pb.isPasswordBackupEnabled()).toBe(true);
+    setUrl('');
+    expect(pb.isPasswordBackupEnabled()).toBe(true);
   });
 
   it('parses only our prefixed logins with a valid key', async () => {
@@ -91,7 +91,7 @@ describe('password backup', () => {
   });
 
   it('with the flag off nothing counts as saved and the form path stays closed', async () => {
-    setUrl('');
+    setUrl('?pwsave=0');
     const { pb } = await load();
     expect(pb.isPasswordBackupEnabled()).toBe(false);
     expect(pb.isPasswordSaved()).toBe(false);

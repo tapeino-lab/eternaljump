@@ -149,6 +149,15 @@ describe('rescue grants', () => {
     expect(ll.submits('tatk').map(c => c.body.score)).toEqual([999928026]);
   });
 
+  it('restores the 7th account (64184713) with the lost account\'s coins and the best records', async () => {
+    const { ll, identity, secureStorage } = await bootAs(64184713, 3265,
+      { alt: 144000, coins: 118, time: 149186 }, { time: 116690 });
+    expect(identity.getStoredTotalCoinsSync()).toBe(3265 + 419326);
+    expect(secureStorage.getItem('EternalJumper_PB', null)).toEqual({ alt: 144000, coins: 165, time: 117198 });
+    expect(ll.submits('hct2').map(c => c.body.score)).toEqual([144000165]);
+    expect(ll.submits('tatk').map(c => c.body.score)).toEqual([999928026]);
+  });
+
   it('does not grant by player name to an unknown account', async () => {
     Object.defineProperty(navigator, 'language', { value: 'ja-JP', configurable: true });
     const ctx = await load();
