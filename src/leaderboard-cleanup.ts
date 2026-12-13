@@ -76,15 +76,28 @@ export const SAME_PLAYER_GROUPS: string[][] = [
   ['63601718', '63809457'], // USA JJ
 ];
 
+/**
+ * Players whose data is restored automatically (see autoRescue in lootlocker.ts) and whose accounts are
+ * all merged on the boards by name, because their browser keeps wiping its storage.
+ */
+export const AUTO_RESCUE_NAMES = ['JPN YN'];
+
 const groupOf = new Map<string, number>();
 SAME_PLAYER_GROUPS.forEach((ids, g) => ids.forEach(id => groupOf.set(id, g)));
+const nameGroupOf = new Map<string, number>();
+AUTO_RESCUE_NAMES.forEach((name, i) => nameGroupOf.set(name, SAME_PLAYER_GROUPS.length + i));
+
+function groupFor(item: { id: any; n?: any }): number | undefined {
+  const g = groupOf.get(String(item.id));
+  return g !== undefined ? g : nameGroupOf.get(item.n);
+}
 
 /**
- * Drops hidden entries and keeps one row per same-player group: the best record by `compare`.
+ * Drops hidden entries and keeps one row per same-player group (listed member IDs, plus every entry named in AUTO_RESCUE_NAMES): the best record by `compare`.
  * When the records are equal (`sameRecord`), the newest account wins, since that is the one the
  * player is using now (so their row is still highlighted as "me").
  */
-export function cleanupLeaderboard<T extends { id: any }>(
+export function cleanupLeaderboard<T extends { id: any; n?: any }>(
   items: T[],
   compare: (a: T, b: T) => number,
   sameRecord: (a: T, b: T) => boolean,
@@ -93,7 +106,7 @@ export function cleanupLeaderboard<T extends { id: any }>(
   for (const item of items) {
     const id = String(item.id);
     if (HIDDEN_MEMBER_IDS.has(id)) continue;
-    const g = groupOf.get(id);
+    const g = groupFor(item);
     if (g === undefined) continue;
     const cur = bestInGroup.get(g);
     if (!cur) {
@@ -107,7 +120,7 @@ export function cleanupLeaderboard<T extends { id: any }>(
   return items.filter(item => {
     const id = String(item.id);
     if (HIDDEN_MEMBER_IDS.has(id)) return false;
-    const g = groupOf.get(id);
+    const g = groupFor(item);
     return g === undefined || bestInGroup.get(g) === item;
   });
 }

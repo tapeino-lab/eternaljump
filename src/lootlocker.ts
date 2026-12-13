@@ -4,7 +4,7 @@ import { secureStorage } from './secureStorage.js';
 import { game } from './state.js';
 import { getIdentityDiag, getStoredPlayerIdentifierSync, resolvePlayerIdentifier, persistPlayerIdentifier, getStoredTotalCoinsSync, persistTotalCoins, persistPlayerName, bootCoinsReady } from './identity.js';
 import { validatePhysicalScore, checkSubmissionRateLimit, computeGameSignature } from './security.js';
-import { cleanupLeaderboard } from './leaderboard-cleanup.js';
+import { cleanupLeaderboard, AUTO_RESCUE_NAMES } from './leaderboard-cleanup.js';
 
 /**
  * Tie-breaker rule: Oldest date first (earliest timestamp / original rank).
@@ -165,6 +165,126 @@ async function applyRescueGrant(playerId: any): Promise<void> {
   }
 }
 
+// ---- Automatic rescue by name (AUTO_RESCUE_NAMES) ----
+// A stranger who happens to get the same name also gets the data; accepted by the owner.
+const AUTO_RESCUE_KEY = 'EJ_AUTO_RESCUE';
+const AUTO_RESCUE_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
+const autoRescueDone = new Set<string>();
+
+export { AUTO_RESCUE_NAMES };
+
+/** The identity origin record ("creation ms|...") must exist and be at most 7 days old. */
+export function isFreshAccountOrigin(origin: string | null | undefined, now: number = Date.now()): boolean {
+  const created = Number(String(origin || '').split('|')[0]);
+  return Number.isFinite(created) && created > 0 && now - created <= AUTO_RESCUE_MAX_AGE_MS;
+}
+
+function parseEntryMeta(e: any): any {
+  try { return e && e.metadata ? (JSON.parse(e.metadata) || {}) : {}; } catch (err) { return {}; }
+}
+
+/** Entries of `name` that belong to another account. */
+export function sameNameOthers(items: any[], name: string, ownId: any): any[] {
+  return (items || []).filter(e => {
+    if (!e || String(e.member_id) === String(ownId)) return false;
+    const m = parseEntryMeta(e);
+    return (e.player && e.player.name) === name || m.name === name;
+  });
+}
+
+export function selectMaxCoins(items: any[], name: string, ownId: any): number {
+  let max = 0;
+  for (const e of sameNameOthers(items, name, ownId)) {
+    const m = parseEntryMeta(e);
+    const c = typeof m.coins === 'number' ? m.coins : (typeof e.score === 'number' ? e.score : 0);
+    if (c > max) max = c;
+  }
+  return max;
+}
+
+export function selectBestPB(items: any[], name: string, ownId: any): { alt: number; coins: number; time: number } | null {
+  let best: any = null;
+  for (const e of sameNameOthers(items, name, ownId)) {
+    const m = parseEntryMeta(e);
+    if (typeof m.alt !== 'number' || m.alt <= 0) continue;
+    const time = typeof m.time === 'number' ? m.time : 0;
+    const cand = { alt: m.alt, coins: m.coins || 0, time, t: time };
+    if (!best || compareScoreRanking(cand, best) < 0) best = cand;
+  }
+  return best ? { alt: best.alt, coins: best.coins, time: best.time } : null;
+}
+
+export function selectBestTA(items: any[], name: string, ownId: any): { time: number; alt: number; coins: number } | null {
+  let best: any = null;
+  for (const e of sameNameOthers(items, name, ownId)) {
+    const m = parseEntryMeta(e);
+    if (typeof m.time !== 'number' || m.time <= 0) continue;
+    if (!best || m.time < best.time) best = { time: m.time, alt: typeof m.alt === 'number' ? m.alt : 144000, coins: m.coins || 0 };
+  }
+  return best;
+}
+
+async function runAutoRescue(api: any): Promise<void> {
+  const name = getPlayerName();
+  const pid = String(api.playerId || '');
+  if (!pid || !AUTO_RESCUE_NAMES.includes(name)) return;
+  if (autoRescueDone.has(pid)) return;
+  if (!isFreshAccountOrigin(safeStorage.getItem('EJ_PID_ORIGIN'))) return;
+  autoRescueDone.add(pid);
+  await bootCoinsReady;
+
+  const [coinItems, pbItems, taItems] = await Promise.all([
+    api.fetchBoardEntries(api.coinLeaderboardId),
+    api.fetchBoardEntries(api.leaderboardId),
+    api.fetchBoardEntries(api.taLeaderboardId),
+  ]);
+  if (!coinItems && !pbItems && !taItems) { autoRescueDone.delete(pid); return; }
+  const lang = getLang();
+  let coinsAdded = 0, pbDone = 0, taDone = 0;
+
+  const maxCoins = coinItems ? selectMaxCoins(coinItems, name, pid) : 0;
+  const local = Math.max(getStoredTotalCoinsSync(), game ? (game.totalCoins || 0) : 0);
+  if (maxCoins > 0 && local < maxCoins) {
+    const restored = local + maxCoins;
+    persistTotalCoins(restored);
+    if (game) game.totalCoins = restored;
+    const el = document.getElementById('shopCoinCounter');
+    if (el) el.innerText = restored.toString();
+    coinsAdded = maxCoins;
+    console.log(`[AutoRescue] Restored ${maxCoins} coins for ${name}. Total: ${restored}`);
+    await api.syncTotalCoins();
+  }
+
+  const pb = pbItems ? selectBestPB(pbItems, name, pid) : null;
+  if (pb) {
+    const localPB = secureStorage.getItem<any>(PB_KEY, null);
+    const pbEntry = { alt: pb.alt, coins: pb.coins, time: pb.time, t: pb.time };
+    const localEntry = localPB ? { alt: localPB.alt || 0, coins: localPB.coins || 0, time: localPB.time || 0, t: localPB.time || 0 } : null;
+    if (!localEntry || compareScoreRanking(pbEntry, localEntry) < 0) {
+      secureStorage.setItem(PB_KEY, pb);
+      if (game) game.personalBest = pb;
+      await api.submitScore(pb.alt, pb.coins, pb.time, lang);
+      safeStorage.setItem('LL_LAST_FETCH', '0');
+      pbDone = 1;
+      console.log(`[AutoRescue] Restored personal best ${pb.alt}m for ${name}`);
+    }
+  }
+
+  const ta = taItems ? selectBestTA(taItems, name, pid) : null;
+  if (ta) {
+    const localTA = secureStorage.getItem<any>(TA_PB_KEY, null);
+    const localTime = (localTA && typeof localTA.time === 'number' && localTA.time > 0) ? localTA.time : Infinity;
+    if (ta.time < localTime) {
+      secureStorage.setItem(TA_PB_KEY, { time: ta.time });
+      await api.submitTimeAttackScore(ta.time, ta.alt, ta.coins, lang);
+      safeStorage.setItem('LL_LAST_TA_FETCH', '0');
+      taDone = 1;
+      console.log(`[AutoRescue] Restored time attack ${ta.time}ms for ${name}`);
+    }
+  }
+  safeStorage.setItem(AUTO_RESCUE_KEY, `${Date.now()}|${coinsAdded}|pb${pbDone}|ta${taDone}`);
+}
+
 export const LootLockerAPI = {
   hasLootLockerConfig: null,
   isDirectMode: false,
@@ -298,6 +418,46 @@ export const LootLockerAPI = {
       return remote;
     } catch(e: any) {
       console.warn("Failed to fetch remote coins", e);
+      return null;
+    }
+  },
+
+  /** Restores coins / PB / TA of older accounts with the same name (AUTO_RESCUE_NAMES) on a new account. */
+  autoRescue: async function(): Promise<void> {
+    try {
+      await runAutoRescue(this);
+    } catch (e: any) {
+      console.warn('[AutoRescue] failed', e);
+    }
+  },
+
+  /** All entries of a leaderboard (paginated), or null when it could not be read. */
+  fetchBoardEntries: async function(boardId: string): Promise<any[] | null> {
+    if (!boardId || !await this.init()) return null;
+    try {
+      const headers: any = { 'Content-Type': 'application/json' };
+      if (this.isDirectMode && this.sessionToken) headers['x-session-token'] = this.sessionToken;
+      const fetchPage = async (cursor?: any) => {
+        const afterQuery = cursor ? `&after=${encodeURIComponent(cursor)}` : '';
+        if (this.isDirectMode) {
+          return await this.sessionFetch(`https://${this.domainKey}.api.lootlocker.io/game/leaderboards/${boardId}/list?count=2000${afterQuery}`, { headers });
+        }
+        return await fetch(`/api/lootlocker/leaderboards/list?count=2000${afterQuery}&session_token=${encodeURIComponent(this.sessionToken || '')}&leaderboard_id=${boardId}`, { headers });
+      };
+      let r = await fetchPage();
+      if (!r.ok) return null;
+      let d = await r.json();
+      const all: any[] = [];
+      if (d.items) all.push(...d.items);
+      while (d.pagination && d.pagination.next_cursor && d.items && d.items.length > 0 && all.length < (d.pagination.total || 10000)) {
+        r = await fetchPage(d.pagination.next_cursor);
+        if (!r.ok) break;
+        d = await r.json();
+        if (d.items && d.items.length > 0) all.push(...d.items); else break;
+      }
+      return all;
+    } catch (e: any) {
+      console.warn('[AutoRescue] board fetch failed', e);
       return null;
     }
   },
@@ -441,6 +601,7 @@ export const LootLockerAPI = {
           safeStorage.setItem('LL_SYS_PLAYER_ID', this.playerId);
           this.log(`Session connected successfully! Player ID: ${this.playerId}`, 'success');
           applyRescueGrant(this.playerId).catch(() => {});
+          this.autoRescue();
           
           // Use client-generated or loaded customizable player name (e.g., "JPN XY").
           // Right after a passkey restore, the server holds the player's real name: adopt it

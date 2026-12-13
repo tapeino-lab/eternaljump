@@ -167,6 +167,7 @@ export function setupKeyboardUI() {
       LootLockerAPI.setPlayerName(newFullName).then(() => {
         RankingAPI.prefetchScores(true);
         RankingAPI.prefetchTAScores(true);
+        LootLockerAPI.autoRescue();
       });
       
       const tn = document.getElementById('gamePlayerName');

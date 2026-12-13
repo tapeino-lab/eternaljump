@@ -284,7 +284,12 @@ export function getIdentityDiag(): string {
   const layers = (bootHadLocal ? 'l' : '-') + (bootHadCookie ? 'c' : '-');
   const origin = safeStorage.getItem(PID_ORIGIN_KEY) || '';
   const diffAt = safeStorage.getItem(PID_DIFF_KEY) || '';
-  return `s=${diag.source};l=${layers};i=${diag.idb};x=${describeContext()};p=${diag.persisted};o=${origin};f=${diffAt}`;
+  // b = password backup: offered, saved, restored from a password (keys of password-backup.ts, which imports this module)
+  const pid = getStoredPlayerIdentifierSync();
+  const flag = (key: string) => (pid && safeStorage.getItem(key) === pid ? '1' : '0');
+  const backup = flag('EJ_PW_OFFERED') + flag('EJ_PW_SAVED') + flag('EJ_PW_RESTORED');
+  const rescue = safeStorage.getItem('EJ_AUTO_RESCUE') || '-';
+  return `s=${diag.source};l=${layers};i=${diag.idb};x=${describeContext()};p=${diag.persisted};o=${origin};f=${diffAt};b=${backup};r=${rescue}`;
 }
 
 /**

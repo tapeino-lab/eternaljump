@@ -445,7 +445,7 @@ export let currentLangFilter = '';
               const counts: Record<string, number> = {};
               const seen = new Set<string>();
               scores.forEach((r: any) => {
-                const playerKey = r.n || r.id || `${r.alt}_${r.coins}`;
+                const playerKey = r.id || r.n || `${r.alt}_${r.coins}`;
                 if (seen.has(playerKey)) return;
                 seen.add(playerKey);
                 const lang = normalizeLangCode(r.lang || r.l);
@@ -478,7 +478,7 @@ export let currentLangFilter = '';
               const counts: Record<string, number> = {};
               const seen = new Set<string>();
               sList.forEach((r: any) => {
-                const playerKey = r.n || r.id || `${r.alt}_${r.coins}`;
+                const playerKey = r.id || r.n || `${r.alt}_${r.coins}`;
                 if (seen.has(playerKey)) return;
                 seen.add(playerKey);
                 const lang = normalizeLangCode(r.lang || r.l);

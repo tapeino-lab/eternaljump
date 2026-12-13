@@ -9,6 +9,8 @@ const FLAG_KEY = 'EJ_PWSAVE_TEST';
 const SAVED_KEY = 'EJ_PW_SAVED';
 const PENDING_KEY = 'EJ_PW_PENDING';
 const OFFERED_KEY = 'EJ_PW_OFFERED';
+/** Read directly by getIdentityDiag in identity.ts (it cannot import this module). */
+const RESTORED_KEY = 'EJ_PW_RESTORED';
 /** The host is shared with other games, so saved logins are labelled with the game name. */
 export const PASSWORD_USERNAME_PREFIX = 'ETERNAL JUMP · ';
 
@@ -34,6 +36,11 @@ export function isPasswordSaved(): boolean {
 
 export function markPasswordSaved(pid: string) {
   safeStorage.setItem(SAVED_KEY, pid);
+}
+
+/** The identity of this device came from a password autofill restore. */
+export function markPasswordRestored(pid: string) {
+  safeStorage.setItem(RESTORED_KEY, pid);
 }
 
 /** Called right before the save form submits; confirmed on the redirect back (consumeSaveRedirect). */

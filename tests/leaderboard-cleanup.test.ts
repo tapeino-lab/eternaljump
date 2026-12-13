@@ -59,3 +59,23 @@ describe('leaderboard cleanup (display only)', () => {
     expect(cleanupLeaderboard(rows, compareScoreRanking, same).map(r => r.id)).toEqual(['63565812', '64081725']);
   });
 });
+
+describe('name-based merge (AUTO_RESCUE_NAMES)', () => {
+  it('collapses every JPN YN row into the best one, ignoring other names', () => {
+    const rows = [
+      { id: '900', n: 'JPN YN', alt: 100000, coins: 10, ts: 0 },
+      { id: '901', n: 'JPN YN', alt: 144000, coins: 165, ts: 0 },
+      { id: '902', n: 'JPN YN', alt: 90000, coins: 1, ts: 0 },
+      { id: '903', n: 'JPN AB', alt: 1000, coins: 1, ts: 0 },
+    ];
+    expect(cleanupLeaderboard(rows, compareScoreRanking, same).map(r => r.id)).toEqual(['901', '903']);
+  });
+
+  it('keeps the newest account when the records are equal', () => {
+    const rows = [
+      { id: '900', n: 'JPN YN', alt: 144000, coins: 165, ts: 0 },
+      { id: '905', n: 'JPN YN', alt: 144000, coins: 165, ts: 0 },
+    ];
+    expect(cleanupLeaderboard(rows, compareScoreRanking, same).map(r => r.id)).toEqual(['905']);
+  });
+});

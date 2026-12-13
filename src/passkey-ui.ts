@@ -8,7 +8,7 @@ import { $, getPlayerName } from './utils.js';
 import { isPasskeySupported, isPasskeySaved, savePasskey, readPasskeyPid, adoptPlayerIdentifier } from './passkey.js';
 import {
   isPasswordBackupEnabled, canSaveToPasswordManager, isPasswordSaved, markSaveSubmitted, consumeSaveRedirect,
-  parseRestoredLogin, markPasswordSaved, PASSWORD_USERNAME_PREFIX, shouldOfferSave, isPasswordOffered,
+  parseRestoredLogin, markPasswordSaved, markPasswordRestored, PASSWORD_USERNAME_PREFIX, shouldOfferSave, isPasswordOffered,
 } from './password-backup.js';
 import { getStoredPlayerIdentifierSync } from './identity.js';
 
@@ -180,6 +180,7 @@ async function doPasswordLoad() {
   try {
     await finishRestore(pid);
     markPasswordSaved(pid);
+    markPasswordRestored(pid);
     updatePauseSaveUI();
   } finally {
     busy = false;
