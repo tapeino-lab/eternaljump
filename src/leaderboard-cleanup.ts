@@ -82,6 +82,9 @@ export const SAME_PLAYER_GROUPS: string[][] = [
  */
 export const AUTO_RESCUE_NAMES = ['JPN YN'];
 
+/** Names of players hit by the old duplication bug: their same-name rows are always merged (see deduplicate step in lootlocker.ts). */
+export const MANUAL_DEDUP_NAMES = ["SWE SD","USA JW","LTU RJ","JPN SH","LTU EE","SPA Y9","USA 27","JPN 05"];
+
 const groupOf = new Map<string, number>();
 SAME_PLAYER_GROUPS.forEach((ids, g) => ids.forEach(id => groupOf.set(id, g)));
 const nameGroupOf = new Map<string, number>();

@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+  schedule:
+    - cron: '0 21 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -40,6 +43,14 @@ jobs:
           VITE_LOOTLOCKER_COIN_LEADERBOARD_ID: ${{ secrets.VITE_LOOTLOCKER_COIN_LEADERBOARD_ID || 'cointtl' }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         run: npm run build
+      - name: Ranking duplicate check
+        continue-on-error: true
+        env:
+          VITE_LOOTLOCKER_API_KEY: ${{ secrets.VITE_LOOTLOCKER_API_KEY }}
+          VITE_LOOTLOCKER_DOMAIN_KEY: ${{ secrets.VITE_LOOTLOCKER_DOMAIN_KEY || '83ib54ok' }}
+          VITE_LOOTLOCKER_LEADERBOARD_ID: ${{ secrets.VITE_LOOTLOCKER_LEADERBOARD_ID || 'hct2' }}
+          VITE_LOOTLOCKER_TA_LEADERBOARD_ID: ${{ secrets.VITE_LOOTLOCKER_TA_LEADERBOARD_ID || 'tatk' }}
+        run: npx tsx scripts/ranking-check.ts dist/ranking-check.json
       - name: Setup Pages
         uses: actions/configure-pages@v4
       - name: Upload artifact
