@@ -87,9 +87,11 @@ SAME_PLAYER_GROUPS.forEach((ids, g) => ids.forEach(id => groupOf.set(id, g)));
 const nameGroupOf = new Map<string, number>();
 AUTO_RESCUE_NAMES.forEach((name, i) => nameGroupOf.set(name, SAME_PLAYER_GROUPS.length + i));
 
+// The name group wins over the ID group: otherwise a listed ID of the same player (SAME_PLAYER_GROUPS)
+// and an unlisted new account would sit in two groups and both stay on the board.
 function groupFor(item: { id: any; n?: any }): number | undefined {
-  const g = groupOf.get(String(item.id));
-  return g !== undefined ? g : nameGroupOf.get(item.n);
+  const ng = nameGroupOf.get(item.n);
+  return ng !== undefined ? ng : groupOf.get(String(item.id));
 }
 
 /**

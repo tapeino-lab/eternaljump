@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { cleanupLeaderboard } from '../src/leaderboard-cleanup';
-import { compareScoreRanking } from '../src/lootlocker';
+import { compareScoreRanking, compareTARanking } from '../src/lootlocker';
 
 const same = (a: any, b: any) => a.alt === b.alt && a.coins === b.coins;
 
@@ -77,5 +77,25 @@ describe('name-based merge (AUTO_RESCUE_NAMES)', () => {
       { id: '905', n: 'JPN YN', alt: 144000, coins: 165, ts: 0 },
     ];
     expect(cleanupLeaderboard(rows, compareScoreRanking, same).map(r => r.id)).toEqual(['905']);
+  });
+
+  // 2026-12-17: listed IDs (SAME_PLAYER_GROUPS) and a new unlisted account must end up in one group
+  it('merges listed JPN YN IDs with a new unlisted account (TIME ATTACK)', () => {
+    const rows = [
+      { id: '64217103', n: 'JPN YN', time: 71333.67, alt: 144000, coins: 97, ts: 3 },
+      { id: '64184713', n: 'JPN YN', time: 71974, alt: 144000, coins: 165, ts: 2 },
+      { id: '63718778', n: 'JPN YN', time: 71974, alt: 144000, coins: 93, ts: 1 },
+      { id: '1', n: 'JPN AB', time: 80000, alt: 144000, coins: 1, ts: 0 },
+    ];
+    expect(cleanupLeaderboard(rows, compareTARanking, (a, b) => a.time === b.time).map(r => r.id)).toEqual(['64217103', '1']);
+  });
+
+  it('merges listed JPN YN IDs with a new unlisted account (HEIGHT, equal records -> newest)', () => {
+    const rows = [
+      { id: '64217103', n: 'JPN YN', alt: 144000, coins: 165, ts: 3 },
+      { id: '64184713', n: 'JPN YN', alt: 144000, coins: 165, ts: 2 },
+      { id: '63534284', n: 'JPN YN', alt: 144000, coins: 148, ts: 1 },
+    ];
+    expect(cleanupLeaderboard(rows, compareScoreRanking, same).map(r => r.id)).toEqual(['64217103']);
   });
 });
