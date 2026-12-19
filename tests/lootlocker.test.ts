@@ -158,6 +158,27 @@ describe('rescue grants', () => {
     expect(ll.submits('tatk').map(c => c.body.score)).toEqual([999928026]);
   });
 
+  it('restores the JPN WW account (64253540) and renames it once', async () => {
+    Object.defineProperty(navigator, 'language', { value: 'ja-JP', configurable: true });
+    const { ll, identity, game, secureStorage } = await bootAs(64253540, 100);
+    expect(identity.getStoredTotalCoinsSync()).toBe(100 + 242484);
+    expect(game.totalCoins).toBe(100 + 242484);
+    expect(secureStorage.getItem('EternalJumper_PB', null)).toEqual({ alt: 144000, coins: 290, time: 288000 });
+    expect(secureStorage.getItem('8bitJump_TAPB', null)).toEqual({ time: 165397 });
+    expect(ll.submits('hct2')).toHaveLength(1);
+    expect(localStorage.getItem('JUMP_PLAYER_NAME')).toBe('JPN WW');
+    expect(localStorage.getItem('EJ_RESCUE_RENAMED')).toBe('64253540');
+  });
+
+  it('does not rename again once EJ_RESCUE_RENAMED holds the id', async () => {
+    Object.defineProperty(navigator, 'language', { value: 'ja-JP', configurable: true });
+    localStorage.setItem('EJ_RESCUE_RENAMED', '64253540');
+    const ctx = await load();
+    ctx.identity.persistPlayerName('JPN J4');
+    const { identity } = await bootAs(64253540, 100);
+    expect(localStorage.getItem('JUMP_PLAYER_NAME')).toBe('JPN J4');
+  });
+
   it('does not grant by player name to an unknown account', async () => {
     Object.defineProperty(navigator, 'language', { value: 'ja-JP', configurable: true });
     const ctx = await load();

@@ -23,6 +23,8 @@ interface RescueGrant {
   pb?: { alt: number; coins: number; time: number };
   ta?: { time: number; alt: number; coins: number };
   lang?: string;
+  /** Display name to restore, applied once per player id (EJ_RESCUE_RENAMED). */
+  name?: string;
 }
 
 const RESCUE_GRANTS: Record<string, RescueGrant> = {
@@ -60,6 +62,14 @@ const RESCUE_GRANTS: Record<string, RescueGrant> = {
     pb: { alt: 144000, coins: 165, time: 117198 },
     ta: { time: 71974, alt: 144000, coins: 165 },
     lang: 'JPN',
+  },
+  '64253540': {
+    note: 'JPN WW: lost account 63103795 (2026-12-19, came back as JPN J4)',
+    coins: 242484,
+    pb: { alt: 144000, coins: 290, time: 288000 },
+    ta: { time: 165397, alt: 144000, coins: 147 },
+    lang: 'JPN',
+    name: 'JPN WW',
   },
 };
 
@@ -109,6 +119,20 @@ async function applyRescueGrant(playerId: any): Promise<void> {
       safeStorage.setItem('LL_LAST_TA_FETCH', '0');
       console.log(`[Rescue] Restored time attack ${grant.ta.time}ms (${grant.note})`);
     }
+  }
+
+  // Restore the display name once per player id, so a later self-rename is not forced back.
+  // This runs after the synchronous name sync in init(), so the final server name is the restored one.
+  if (grant.name && safeStorage.getItem('EJ_RESCUE_RENAMED') !== String(playerId)) {
+    persistPlayerName(grant.name);
+    const tn = document.getElementById('gamePlayerName');
+    if (tn) tn.innerText = 'ID: ' + grant.name;
+    const input = document.getElementById('pausePlayerNameInput') as HTMLInputElement | null;
+    if (input) input.value = grant.name.split(' ')[1] || '';
+    await LootLockerAPI.setPlayerName(grant.name);
+    safeStorage.setItem('EJ_RESCUE_RENAMED', String(playerId));
+    console.log(`[Rescue] Restored name ${grant.name} (${grant.note})`);
+    LootLockerAPI.autoRescue();
   }
 }
 

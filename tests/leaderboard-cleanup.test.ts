@@ -71,6 +71,14 @@ describe('name-based merge (AUTO_RESCUE_NAMES)', () => {
     expect(cleanupLeaderboard(rows, compareScoreRanking, same).map(r => r.id)).toEqual(['901', '903']);
   });
 
+  it('collapses JPN WW rows of two ids into one', () => {
+    const rows = [
+      { id: '63103795', n: 'JPN WW', alt: 144000, coins: 290, ts: 0 },
+      { id: '64253540', n: 'JPN WW', alt: 144000, coins: 290, ts: 0 },
+    ];
+    expect(cleanupLeaderboard(rows, compareScoreRanking, same).map(r => r.id)).toEqual(['64253540']);
+  });
+
   it('keeps the newest account when the records are equal', () => {
     const rows = [
       { id: '900', n: 'JPN YN', alt: 144000, coins: 165, ts: 0 },

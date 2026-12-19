@@ -80,7 +80,7 @@ export const SAME_PLAYER_GROUPS: string[][] = [
  * Players whose data is restored automatically (see autoRescue in lootlocker.ts) and whose accounts are
  * all merged on the boards by name, because their browser keeps wiping its storage.
  */
-export const AUTO_RESCUE_NAMES = ['JPN YN'];
+export const AUTO_RESCUE_NAMES = ['JPN YN', 'JPN WW'];
 
 /** Names of players hit by the old duplication bug: their same-name rows are always merged (see deduplicate step in lootlocker.ts). */
 export const MANUAL_DEDUP_NAMES = ["SWE SD","USA JW","LTU RJ","JPN SH","LTU EE","SPA Y9","USA 27","JPN 05"];
