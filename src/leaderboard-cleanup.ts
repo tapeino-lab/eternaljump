@@ -27,7 +27,8 @@ export const SAME_PLAYER_GROUPS: string[][] = [
   ['63103831', '63103832'], // ENG EK
   ['63255448', '63255449', '63497262'], // JPN KA
   ['63094426', '63094427'], // JPN XN
-  ['63534284', '63590557', '63616356', '63718778', '64073968', '64081725', '64184713'], // JPN YN (rescued 2026-10-04, 2026-10-11, 2026-11-04, 2026-11-19, 2026-12-06)
+  ['63534284', '63590557', '63616356', '63718778', '64073968', '64081725', '64184713', '64217103', '64252943'], // JPN YN (rescued 2026-10-04, 2026-10-11, 2026-11-04, 2026-11-19, 2026-12-06; auto-rescued 2026-12-11, 2026-12-18)
+  ['63103795', '64253540'], // JPN WW (rescued 2026-12-20; 64253540 was JPN J4 until the rescue renames it)
   ['63107322', '63107323'], // LTU 2Z
   ['63092207', '63092208'], // LTU 5D
   ['63190254', '63190255'], // LTU 6F
@@ -92,9 +93,23 @@ AUTO_RESCUE_NAMES.forEach((name, i) => nameGroupOf.set(name, SAME_PLAYER_GROUPS.
 
 // The name group wins over the ID group: otherwise a listed ID of the same player (SAME_PLAYER_GROUPS)
 // and an unlisted new account would sit in two groups and both stay on the board.
-function groupFor(item: { id: any; n?: any }): number | undefined {
+// An ID group with at least one row in a name group joins that name group (`link`), so an account of
+// the group that still has another name (e.g. JPN WW's 64253540 before its rename from JPN J4) merges too.
+function groupFor(item: { id: any; n?: any }, link: Map<number, number>): number | undefined {
   const ng = nameGroupOf.get(item.n);
-  return ng !== undefined ? ng : groupOf.get(String(item.id));
+  if (ng !== undefined) return ng;
+  const g = groupOf.get(String(item.id));
+  return g === undefined ? undefined : (link.get(g) ?? g);
+}
+
+function linkIdGroupsToNames(items: { id: any; n?: any }[]): Map<number, number> {
+  const link = new Map<number, number>();
+  for (const item of items) {
+    const ng = nameGroupOf.get(item.n);
+    const g = groupOf.get(String(item.id));
+    if (ng !== undefined && g !== undefined && !HIDDEN_MEMBER_IDS.has(String(item.id))) link.set(g, ng);
+  }
+  return link;
 }
 
 /**
@@ -108,10 +123,11 @@ export function cleanupLeaderboard<T extends { id: any; n?: any }>(
   sameRecord: (a: T, b: T) => boolean,
 ): T[] {
   const bestInGroup = new Map<number, T>();
+  const link = linkIdGroupsToNames(items);
   for (const item of items) {
     const id = String(item.id);
     if (HIDDEN_MEMBER_IDS.has(id)) continue;
-    const g = groupFor(item);
+    const g = groupFor(item, link);
     if (g === undefined) continue;
     const cur = bestInGroup.get(g);
     if (!cur) {
@@ -125,7 +141,7 @@ export function cleanupLeaderboard<T extends { id: any; n?: any }>(
   return items.filter(item => {
     const id = String(item.id);
     if (HIDDEN_MEMBER_IDS.has(id)) return false;
-    const g = groupFor(item);
+    const g = groupFor(item, link);
     return g === undefined || bestInGroup.get(g) === item;
   });
 }

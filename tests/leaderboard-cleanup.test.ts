@@ -106,4 +106,14 @@ describe('name-based merge (AUTO_RESCUE_NAMES)', () => {
     ];
     expect(cleanupLeaderboard(rows, compareScoreRanking, same).map(r => r.id)).toEqual(['64217103']);
   });
+
+  // 2026-12-20: an ID group with one row in a name group pulls in its other-named accounts
+  it('merges JPN WW with its new account that is still named JPN J4', () => {
+    const rows = [
+      { id: '63103795', n: 'JPN WW', alt: 144000, coins: 290, ts: 1 },
+      { id: '64253540', n: 'JPN J4', alt: 108820, coins: 46, ts: 2 },
+      { id: '62803817', n: 'JPN J4', alt: 110341, coins: 42, ts: 0 },
+    ];
+    expect(cleanupLeaderboard(rows, compareScoreRanking, same).map(r => r.id)).toEqual(['63103795', '62803817']);
+  });
 });
